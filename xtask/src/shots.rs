@@ -47,11 +47,7 @@ const AI_DIR: &str = "docs/shots";
 )]
 pub(crate) fn run() -> Result<(), String> {
     project()?;
-    let (udid, booted) = iphone()?;
-    if !booted {
-        exec(Command::new("xcrun").args(["simctl", "boot", &udid]))?;
-        exec(Command::new("xcrun").args(["simctl", "bootstatus", &udid, "-b"]))?;
-    }
+    let udid = booted_simulator(IPHONE_NAME)?;
     build(&udid)?;
 
     let app = format!("{DERIVED}/Build/Products/Debug-iphonesimulator/{IOS_SCHEME}.app");
@@ -211,8 +207,8 @@ fn ai_shots(udid: &str, bundle: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// The iPhone 17 simulator: a booted one if there is one, else the first available.
-fn iphone() -> Result<(String, bool), String> {
+/// The simulator called `name`, booted: a booted one if there is one, else the first available.
+pub(crate) fn booted_simulator(name: &str) -> Result<String, String> {
     let out = Command::new("xcrun")
         .args(["simctl", "list", "devices", "available", "-j"])
         .output()
@@ -226,17 +222,21 @@ fn iphone() -> Result<(String, bool), String> {
         .flat_map(|m| m.values())
     {
         for d in list.as_array().into_iter().flatten() {
-            if d["name"] == IPHONE_NAME {
+            if d["name"] == name {
                 let udid = d["udid"].as_str().unwrap_or_default().to_string();
                 found.push((udid, d["state"] == "Booted"));
             }
         }
     }
     found.sort_by_key(|(_, booted)| !booted);
-    found
-        .into_iter()
-        .next()
-        .ok_or_else(|| format!("no available simulator named {IPHONE_NAME}"))
+    let (udid, booted) = found.into_iter().next().ok_or_else(|| {
+        format!("no available simulator named {name}; create it in Xcode or with `xcrun simctl create \"{name}\" \"{name}\"`")
+    })?;
+    if !booted {
+        exec(Command::new("xcrun").args(["simctl", "boot", &udid]))?;
+        exec(Command::new("xcrun").args(["simctl", "bootstatus", &udid, "-b"]))?;
+    }
+    Ok(udid)
 }
 
 fn build(udid: &str) -> Result<(), String> {

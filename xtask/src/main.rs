@@ -45,6 +45,7 @@ use lint::lint;
 use process::{describe, env_cmd, fail, remove_dir_if_exists, run, run_logged, usage_exit};
 use recorder::{brief, laps};
 use settings::{op_download, parse_dotenv, raw_setting, setting, team_id};
+use shots::booted_simulator;
 use sim::{record, sim};
 use testflight::testflight;
 use xcode::{project, test, xcframework};
@@ -56,7 +57,7 @@ const WATCH_SCHEME: &str = "SwimlieWatch";
 const UNIT_SCHEME: &str = "SwimlieWatchTests"; // scheme and target of the unit tests (project.yml)
 const UI_SCHEME: &str = "SwimlieWatchUITests"; // scheme and target of the UI tests (project.yml)
 const UI_RESULT: &str = "build/test-ui.xcresult";
-const WATCH_SIM_UDID: &str = "CF1B4B17-942E-49DC-ACE5-6FC23D196F52";
+const WATCH_SIM: &str = "Apple Watch Series 11 (46mm)"; // simulator name; Xcode creates one by default
 const WATCH_BUNDLE_ID: &str = "com.swimlie.swimlie.watchkitapp";
 const RECORD_REPLAY: &str = "recorded-swim-b"; // default replay of `record`
 const RECORD_FILE: &str = "build/sim.mp4";
