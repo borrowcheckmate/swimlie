@@ -141,9 +141,10 @@ struct LiveView: View {
     /// The colored water, kept across screens: a swim screen fills it with the distance, and leaving one drains it instead of sliding it away with the text.
     private var water: some View {
         let swim = session.state.flatMap { $0.phase == .swimming && fills && !session.saving ? $0 : nil }
-        return GeometryReader { g in
-            Water(level: swim.map(fillLevel) ?? 0, insets: g.safeAreaInsets, moving: fills && !wristDown && !reduceMotion, color: waterColor, flat: wristDown)
+        return GeometryReader { _ in
+            Water(level: swim.map(fillLevel) ?? 0, insets: EdgeInsets(), moving: swim != nil && !wristDown && !reduceMotion, color: waterColor, flat: wristDown)
         }
+        .ignoresSafeArea() // the whole screen, whatever the screen on top does with the safe area
     }
 
     private func fillLevel(_ s: SwimState) -> Double { min(1, max(0, s.estimatedDoneM / Double(max(s.targetM, 1)))) }
@@ -397,14 +398,16 @@ private struct Water: View {
     private let period = 2.5
 
     var body: some View {
-        TimelineView(.animation(paused: !moving)) { ctx in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { ctx in // a third of a wavelength a second: 30 fps is smooth and half the redraws
             GeometryReader { g in
                 let wavelength = (g.size.width + insets.leading + insets.trailing) / 1.5
-                let shift = moving ? ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period : 0
+                let shift = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period // paused, the waves stay where they are
                 Wave(level: level, insets: insets, wavelength: wavelength, flat: flat).fill(color)
                     .animation(flat ? nil : .linear(duration: 1), value: level) // only the water moves: text in the same frame, no ghost copy
                     .animation(flat ? nil : .easeInOut(duration: 0.6), value: color)
                     .offset(x: shift * wavelength)
+                    // Never animate the clock's offset: an animated change (Always On ending on a wrist raise) added to the wrap back to 0 pulled the water off the right edge.
+                    .transaction { $0.animation = nil }
                     .clipShape(ScreenRect(insets: insets)) // the extra wavelength must not show over a neighbouring page while paging
             }
         }

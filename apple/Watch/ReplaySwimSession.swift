@@ -2,6 +2,8 @@
 import Foundation
 import Observation
 import SwimlieCore
+import struct SwiftUI.Animation
+import func SwiftUI.withAnimation
 
 /// Simulator stand-in for SwimSession: a recorded swim (core/tests/data/<name>) fed through SwimDriver on a simulated clock.
 /// The recording is read from this checkout by its compile-time path (`#filePath`), so nothing is bundled and Release never has it.
@@ -41,7 +43,7 @@ import SwimlieCore
     @ObservationIgnored private var ticker: Task<Void, Never>?
     private static let base = Date(timeIntervalSince1970: 0) // the replay's start on the simulated clock
 
-    /// `script`: `next@120,back@130,pause@200,resume@210,down@220,up@221,relaunch@300` (simulated seconds). `startS`: fast-forwarded to, before real time runs.
+    /// `script`: `next@120,back@130,pause@200,resume@210,down@220,up@221,raise@223,relaunch@300` (simulated seconds). `startS`: fast-forwarded to, before real time runs.
     init(store: Store, name: String, speed: Double, startS: Double, script: String) throws {
         let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "core/tests/data/\(name)")
@@ -152,6 +154,7 @@ import SwimlieCore
         case "relaunch": relaunch()
         case "down": wristDown = true
         case "up": wristDown = false
+        case "raise": withAnimation(.easeInOut(duration: 1)) { wristDown = false } // as watchOS ends Always On: an animated change
         default: assertionFailure("replay -script: unknown action \(action)")
         }
     }
