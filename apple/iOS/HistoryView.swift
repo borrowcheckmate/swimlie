@@ -38,7 +38,7 @@ struct HistoryView: View {
                                            description: Text("Swim with Swimlie on your Apple Watch; your swims sync here."))
                 }
             }
-            .navigationTitle("History")
+            .navigationTitle("Progress")
             .navigationDestination(for: String.self) { SessionDetailView(id: $0) }
             .navigationDestination(isPresented: $showTrends) { TrendsView() }
             .refreshable { reload() }
@@ -84,7 +84,8 @@ private func startedAt(_ s: StoredSession) -> Date {
     Date(timeIntervalSince1970: Double(s.session.startedAtMs) / 1000)
 }
 
-private struct SessionRow: View {
+/// One swim in a list: name, distance, date and pace.
+struct SessionRow: View {
     let stored: StoredSession
     let css: Double?
 

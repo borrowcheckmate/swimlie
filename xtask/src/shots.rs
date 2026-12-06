@@ -13,7 +13,8 @@ const IPHONE_NAME: &str = "iPhone 17";
 const DERIVED: &str = "build/derived-iossim";
 const BUILD_LOG: &str = "build/shots-build.log";
 /// (output name, `-demo` argument). Each screen is written to `build/phone-<name>.png`.
-const SHOTS: [(&str, &str); 17] = [
+const SHOTS: [(&str, &str); 18] = [
+    ("today", "today"),
     ("history", "history"),
     ("detail", "detail"),
     ("trends", "trends"),

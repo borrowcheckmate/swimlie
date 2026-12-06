@@ -2300,6 +2300,86 @@
           }
         }
       }
+    },
+    "Today": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vandaag"
+          }
+        }
+      }
+    },
+    "Library": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bibliotheek"
+          }
+        }
+      }
+    },
+    "Next swim": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volgende training"
+          }
+        }
+      }
+    },
+    "Last swim": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laatste training"
+          }
+        }
+      }
+    },
+    "Create today's swim": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training van vandaag maken"
+          }
+        }
+      }
+    },
+    "With the coach or AI, from your own instructions": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Met de coach of AI, op basis van je eigen wensen"
+          }
+        }
+      }
+    },
+    "Create a swim below, or import a plan in the Library.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maak hieronder een training, of importeer een plan in de Bibliotheek."
+          }
+        }
+      }
+    },
+    "Open it for the details and an AI review.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open hem voor de details en een AI-beoordeling."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
