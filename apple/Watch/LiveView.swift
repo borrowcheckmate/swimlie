@@ -35,6 +35,7 @@ struct LiveView: View {
 
     private var live: some View {
         ZStack {
+            water
             if session.saving {
                 savingScreen
             } else if let s = session.state {
@@ -127,14 +128,29 @@ struct LiveView: View {
             .padding(.horizontal, 14).padding(.vertical, 8).frame(maxWidth: .infinity, maxHeight: .infinity)
         switch s.phase {
         case .swimming where fills:
-            let goal = currentSet(s)?.goalS
-            let color: Color = goal.map { (s.repElapsedS ?? 0) > Double($0) ? .waterOrange : .waterGreen } ?? .waterBlue
-            Filled(frac: s.estimatedDoneM / Double(max(s.targetM, 1)), color: color, dimmed: wristDown) { content }
+            Filled(frac: fillLevel(s), dimmed: wristDown) { content }
         default: content
         }
     }
 
     private func currentSet(_ s: SwimState) -> WorkoutSet? { session.workout?.set(at: s.pos) }
+
+    /// The colored water, kept across screens: a swim screen fills it with the distance, and leaving one drains it instead of sliding it away with the text.
+    private var water: some View {
+        let swim = session.state.flatMap { $0.phase == .swimming && fills && !session.saving ? $0 : nil }
+        return GeometryReader { g in
+            Water(level: swim.map(fillLevel) ?? 0, insets: g.safeAreaInsets, moving: fills && !wristDown && !reduceMotion, color: waterColor, flat: wristDown)
+        }
+    }
+
+    private func fillLevel(_ s: SwimState) -> Double { min(1, max(0, s.estimatedDoneM / Double(max(s.targetM, 1)))) }
+
+    /// Green within the goal, orange past it, blue without one. Draining after a rep, the colors of the rep just swum.
+    private var waterColor: Color {
+        guard let s = session.state else { return .waterBlue }
+        let (goal, elapsed) = s.phase == .swimming ? (currentSet(s)?.goalS, s.repElapsedS ?? 0) : (lastSet(s)?.goalS, s.lastRep?.swimS ?? 0)
+        return goal.map { elapsed > Double($0) ? .waterOrange : .waterGreen } ?? .waterBlue
+    }
 
     private func swimming(_ s: SwimState, _ age: Double) -> some View {
         VStack(spacing: 0) {
@@ -346,10 +362,10 @@ private struct Tight: LabelStyle {
 }
 
 /// A bright color filling the screen from the bottom up to `frac` under a gently moving waterline.
-/// Content over the color turns black: a second copy of it, masked to the water.
+/// Content over the color turns black: a second copy of it, masked to the water. Without `color` the caller draws the water (LiveView keeps it across screens).
 struct Filled<Content: View>: View {
     let frac: Double
-    let color: Color
+    var color: Color?
     var dimmed = false
     @ViewBuilder let content: Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -358,7 +374,7 @@ struct Filled<Content: View>: View {
         GeometryReader { g in
             let water = { (c: Color) in Water(level: min(1, max(0, frac)), insets: g.safeAreaInsets, moving: !dimmed && !reduceMotion, color: c, flat: dimmed) }
             ZStack {
-                water(color)
+                if let color { water(color) }
                 content.mask { Rectangle().overlay(water(.black).blendMode(.destinationOut)).compositingGroup() } // above the water only: no white edges
                 content.colorMultiply(.black).mask(water(.black)).accessibilityHidden(true)
             }
