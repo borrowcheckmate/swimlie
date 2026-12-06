@@ -123,7 +123,9 @@ struct LiveView: View {
     @ViewBuilder private func filled(_ s: SwimState) -> some View {
         // With the wrist down, redraws land on whole seconds from the rest's end (or from the last tick): the timer is throttled there, so free-running redraws step unevenly.
         let anchor = wristDown ? session.stateDate.addingTimeInterval(s.restRemainingS ?? 0) : .now
-        let content = TimelineView(PeriodicTimelineSchedule(from: anchor, by: 1)) { ctx in screen(s, ctx.date) }
+        let content = TimelineView(PeriodicTimelineSchedule(from: anchor, by: 1)) { ctx in
+            screen(s, ctx.date).environment(\.isLuminanceReduced, wristDown) // the timeline sets the system's value inside: keep the one this screen is drawn with (replays lower the wrist from outside)
+        }
             .padding(.horizontal, 14).padding(.vertical, 8).frame(maxWidth: .infinity, maxHeight: .infinity)
         switch s.phase {
         case .swimming where fills:
@@ -141,7 +143,7 @@ struct LiveView: View {
             if let n = session.workout?.blocks[safe: Int(s.pos.block)]?.repeat, n > 1 {
                 Label("Round \(s.pos.round + 1)/\(n)", systemImage: "repeat").font(.system(.caption2, design: .rounded, weight: .bold)).foregroundStyle(Color.accent)
             }
-            if let set = currentSet(s) { setTitle(set, s); DrillCue(set: set); EquipmentRow(equipment: set.equipment) }
+            if let set = currentSet(s) { setTitle(set, s); DrillCue(set: set, slides: true); EquipmentRow(equipment: set.equipment) }
             Spacer(minLength: 0)
             Text(mmss((s.repElapsedS ?? 0) + age)).font(digits(70)).minimumScaleFactor(0.5).lineLimit(1)
             Spacer(minLength: 0)
@@ -159,7 +161,7 @@ struct LiveView: View {
             else if let set = currentSet(s) { RestAndGoal(set: set) }
             if let set = currentSet(s) {
                 HStack(spacing: 8) { setTitle(set, s); EquipmentRow(equipment: set.equipment) }
-                DrillCue(set: set)
+                DrillCue(set: set, slides: true)
             }
         }
     }
