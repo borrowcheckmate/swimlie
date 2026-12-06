@@ -47,6 +47,7 @@ struct LiveView: View {
         }
         .focusable()
         .digitalCrownRotation($crown, from: -crownTravel, through: crownTravel, sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: false, onChange: { _ in turned() }, onIdle: { withAnimation(reduceMotion || wristDown ? nil : .snappy) { crown = 0 }; armed = true })
+        .digitalCrownAccessory(.hidden) // CrownGauge is the indicator: the system one would show a second bar
         .overlay(alignment: .trailing) { CrownGauge(crown: crown, travel: crownTravel) }
         .onChange(of: session.state) { old, new in
             if let o = old, let n = new { fromTop = before(n.pos, o.pos) } else { fromTop = false } // auto advances go forward
