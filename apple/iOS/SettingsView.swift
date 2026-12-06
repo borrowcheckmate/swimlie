@@ -13,6 +13,7 @@ func swimmerLevel(stored: String) -> SwimLevel {
 struct SettingsView: View {
     @AppStorage("allowCopyPaste") private var allowCopyPaste = false
     @AppStorage("debug") private var debug = false
+    @EnvironmentObject private var receiver: Receiver
     @AppStorage("aiEngine") private var aiEngine = "on-device"
     @AppStorage("aiProvider") private var providerId = "mistral"
     @AppStorage("aiEndpoint") private var aiEndpoint = "https://api.mistral.ai/v1"
@@ -65,6 +66,7 @@ struct SettingsView: View {
             }
             Section {
                 Toggle("Debug", isOn: $debug)
+                if debug { NavigationLink("Swim files") { SwimFilesView(receiver: receiver) } }
             } footer: {
                 Text("Shows the raw swim files.")
             }

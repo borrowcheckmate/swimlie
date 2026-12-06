@@ -2,7 +2,7 @@ import SwimlieCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Stored workouts and plans plus the import and delete actions, shared by LibraryView and the share-sheet open.
+/// Stored workouts and plans plus the import and delete actions, shared by the Today and Library tabs and the share-sheet open.
 @MainActor final class Library: ObservableObject {
     @Published var workouts: [StoredWorkout] = []
     @Published var plans: [StoredPlan] = []
@@ -120,22 +120,6 @@ struct LibraryView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
-                Section {
-                    HStack(spacing: 12) {
-                        IconBadge(systemName: "stopwatch", metric: .time)
-                        Text("CSS pace").font(.headline)
-                        Spacer()
-                        if let css = library.css {
-                            Text("\(clock(css)) /100 m").font(.system(.title3, design: .rounded).weight(.semibold)).foregroundStyle(Metric.time.color)
-                        } else {
-                            Text("Not set: swim the CSS test").font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }
-                } header: {
-                    Text("CSS")
-                } footer: {
-                    Text(String(localized: "Updated automatically after a CSS test swim.") + (BuildInfo.label.map { "\n\($0)" } ?? ""))
-                }
                 if !library.plans.isEmpty {
                     Section("Plans") {
                         ForEach(library.plans, id: \.id) { p in
@@ -178,7 +162,7 @@ struct LibraryView: View {
                                            description: Text("Import a workout or plan: paste JSON, open a .json file or share one to Swimlie."))
                 }
             }
-            .navigationTitle("Workouts")
+            .navigationTitle("Library")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("Import", systemImage: "square.and.arrow.down") {
@@ -195,17 +179,7 @@ struct LibraryView: View {
                     NavigationLink(value: "creator") { Label("Create swim", systemImage: "wand.and.stars") }
                 }
             }
-            .navigationDestination(for: String.self) { value in
-                if value == "creator" {
-                    CreatorView(library: library, path: $path)
-                } else if value == "preview", let item = library.preview {
-                    GeneratedView(item: item, library: library) { path = [] }
-                } else if let p = library.plans.first(where: { "plan:\($0.id)" == value }) {
-                    PlanView(plan: p, library: library)
-                } else if let w = library.workouts.first(where: { "workout:\($0.id)" == value }) {
-                    WorkoutDetail(workout: w.workout, css: library.css)
-                }
-            }
+            .navigationDestination(for: String.self) { destination($0, library: library, path: $path) }
             .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.json]) { result in
                 switch result {
                 case .success(let url): library.importFile(url)
