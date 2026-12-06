@@ -129,18 +129,62 @@ struct EquipmentRow: View {
     }
 }
 
-/// The set's drill (catalogue exercise) as "Name: cue", one or two short lines; nothing without a known drill.
+/// The set's drill (catalogue exercise) as "Name: cue"; nothing without a known drill.
 struct DrillCue: View {
     let set: WorkoutSet
+    var slides = false // live screens: one line that slides when too long; elsewhere up to two lines
     @Environment(\.isLuminanceReduced) private var wristDown
 
     var body: some View {
         if let e = set.drill.flatMap({ SwimlieCore.exerciseIn(id: $0, lang: Bundle.main.preferredLocalizations.first == "nl" ? "nl" : "en") }) {
-            (Text(e.name + ": ").bold() + Text(e.cue))
-                .font(.footnote).foregroundStyle(.secondary).opacity(wristDown ? 0.6 : 1)
-                .multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.8)
+            let line = Text(e.name + ": ").bold() + Text(e.cue)
+            Group {
+                if slides { Marquee(text: line) } else { line.multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.8) }
+            }
+            .font(.footnote).foregroundStyle(.secondary).opacity(wristDown ? 0.6 : 1)
+            .accessibilityIdentifier("drill.cue")
         }
     }
+}
+
+/// One line that, when wider than its space, slides left to show its end, rests there and starts over.
+/// Read from the clock rather than a repeating animation, as `Water`: Always On pauses and resumes animations.
+/// Still and truncated with the wrist down or Reduce Motion; starts from its beginning whenever it starts moving.
+struct Marquee: View {
+    let text: Text
+    @SwiftUI.State private var width: CGFloat = 0 // the line's space
+    @SwiftUI.State private var full: CGFloat = 0 // the text's own width
+    @SwiftUI.State private var start = Date.now
+    @Environment(\.isLuminanceReduced) private var wristDown
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let overflow = full - width
+        let moving = overflow > 1 && !wristDown && !reduceMotion
+        text.lineLimit(1).hidden() // sizes the line: as wide as the text, at most its space
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+            .background { text.fixedSize().hidden().onGeometryChange(for: CGFloat.self, of: \.size.width) { full = $0 } }
+            .overlay(alignment: .leading) {
+                if moving {
+                    TimelineView(.animation) { ctx in // only built while moving: still, it asks for no frames
+                        text.fixedSize().offset(x: -marqueeShift(overflow: overflow, at: ctx.date.timeIntervalSince(start)))
+                    }
+                } else {
+                    text.lineLimit(1)
+                }
+            }
+            .clipped()
+            .onChange(of: moving) { _, now in if now { start = .now } }
+    }
+}
+
+/// How far a line `overflow` points too wide has slid left `t` seconds after it started:
+/// still for `pause` s, then at `speed` points per second to its end, still there for `pause` s, then over again.
+func marqueeShift(overflow: Double, at t: Double, speed: Double = 30, pause: Double = 1.5) -> Double {
+    guard overflow > 0 else { return 0 }
+    let slide = overflow / speed
+    let phase = max(0, t).truncatingRemainder(dividingBy: pause + slide + pause)
+    return min(1, max(0, phase - pause) / slide) * overflow
 }
 
 extension WorkoutSet {

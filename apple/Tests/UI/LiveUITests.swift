@@ -7,9 +7,9 @@ final class LiveUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(speed: String, script: String? = nil, start: String? = nil, dimmed: Bool = false) -> XCUIApplication {
+    private func launch(speed: String, script: String? = nil, start: String? = nil, dimmed: Bool = false, replay: String = "recorded-swim-b") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-replay", "recorded-swim-b", "-speed", speed] + (script.map { ["-script", $0] } ?? [])
+        app.launchArguments = ["-replay", replay, "-speed", speed] + (script.map { ["-script", $0] } ?? [])
             + (start.map { ["-start", $0] } ?? []) + (dimmed ? ["-dimmed", "YES"] : [])
         app.launch()
         return app
@@ -42,6 +42,16 @@ final class LiveUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(identifier: "live.rep").firstMatch.waitForExistence(timeout: 30))
         XCTAssertTrue(app.staticTexts["25/50 m"].exists)
         shot(app, "live-dimmed")
+    }
+
+    /// The rest before a drill set shows the drill's cue on one line (it slides there: the shot catches one moment of it).
+    /// Replay C rests from about 360 s to 470 s before 4×25 fingertip drag.
+    func testRestShowsDrillCue() {
+        let app = launch(speed: "0", start: "400", replay: "recorded-swim-c")
+        XCTAssertTrue(app.staticTexts["live.rest"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["drill.cue"].exists)
+        Thread.sleep(forTimeInterval: 2.5) // into the slide
+        shot(app, "live-rest-drill")
     }
 
     /// The first `next` is the start (GO) of the countdown, the second marks rep 1 done: the counter must read 2/N.
