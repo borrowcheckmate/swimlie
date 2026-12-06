@@ -15,6 +15,8 @@ import SwimlieCore
     private(set) var error: String?
     private(set) var heartRate: Double?
     private(set) var paused = false
+    /// The wrist lowered (`down`/`up` in -script), as each stroke does in the pool; the app shows it as Always On.
+    private(set) var wristDown = false
     let ageYears: UInt32? = 40
 
     var workout: Workout? { driver.workout }
@@ -39,7 +41,7 @@ import SwimlieCore
     @ObservationIgnored private var ticker: Task<Void, Never>?
     private static let base = Date(timeIntervalSince1970: 0) // the replay's start on the simulated clock
 
-    /// `script`: `next@120,back@130,pause@200,resume@210,relaunch@300` (simulated seconds). `startS`: fast-forwarded to, before real time runs.
+    /// `script`: `next@120,back@130,pause@200,resume@210,down@220,up@221,relaunch@300` (simulated seconds). `startS`: fast-forwarded to, before real time runs.
     init(store: Store, name: String, speed: Double, startS: Double, script: String) throws {
         let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "core/tests/data/\(name)")
@@ -148,6 +150,8 @@ import SwimlieCore
         case "pause": setPaused(true)
         case "resume": setPaused(false)
         case "relaunch": relaunch()
+        case "down": wristDown = true
+        case "up": wristDown = false
         default: assertionFailure("replay -script: unknown action \(action)")
         }
     }

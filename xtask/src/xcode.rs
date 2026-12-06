@@ -1,6 +1,7 @@
 use super::{
     Command, NIGHTLY_DEFAULT, PROJECT, Path, SystemTime, UI_RESULT, UI_SCHEME, UNIT_SCHEME,
-    WATCH_SIM_UDID, env, env_cmd, fs, remove_dir_if_exists, run, run_logged, team_id, usage_exit,
+    WATCH_SIM, booted_simulator, env, env_cmd, fs, remove_dir_if_exists, run, run_logged, team_id,
+    usage_exit,
 };
 
 #[expect(
@@ -266,7 +267,10 @@ pub(crate) fn test(part: Option<&str>) -> Result<(), String> {
                     "-scheme",
                     scheme,
                     "-destination",
-                    &format!("platform=watchOS Simulator,id={WATCH_SIM_UDID}"),
+                    &format!(
+                        "platform=watchOS Simulator,id={}",
+                        booted_simulator(WATCH_SIM)?
+                    ),
                     "ARCHS=arm64",
                 ]);
                 cmd.arg(format!("-only-testing:{scheme}"));

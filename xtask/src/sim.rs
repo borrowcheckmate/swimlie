@@ -1,6 +1,7 @@
 use super::{
     Command, Duration, PROJECT, Path, RECORD_FILE, RECORD_REPLAY, Stdio, WATCH_BUNDLE_ID,
-    WATCH_SCHEME, WATCH_SIM_UDID, describe, fs, project, run, run_logged, thread, usage_exit,
+    WATCH_SCHEME, WATCH_SIM, booted_simulator, describe, fs, project, run, run_logged, thread,
+    usage_exit,
 };
 
 /// Arguments shared by `sim` and `record`; they become launch arguments of the watch app.
@@ -30,9 +31,10 @@ pub(crate) fn parse_sim_args(args: &[String], record: bool) -> SimOpts {
     o
 }
 
-/// Builds, installs and launches the watch app on the simulator.
-pub(crate) fn build_and_launch(o: &SimOpts) -> Result<(), String> {
+/// Builds, installs and launches the watch app on the simulator; returns the simulator's id.
+pub(crate) fn build_and_launch(o: &SimOpts) -> Result<String, String> {
     project()?;
+    let udid = booted_simulator(WATCH_SIM)?;
     let derived = "build/derived-sim";
     run_logged(
         Command::new("xcodebuild").args([
@@ -43,7 +45,7 @@ pub(crate) fn build_and_launch(o: &SimOpts) -> Result<(), String> {
             "-configuration",
             "Debug",
             "-destination",
-            &format!("platform=watchOS Simulator,id={WATCH_SIM_UDID}"),
+            &format!("platform=watchOS Simulator,id={udid}"),
             "ARCHS=arm64",
             "-derivedDataPath",
             derived,
@@ -52,10 +54,10 @@ pub(crate) fn build_and_launch(o: &SimOpts) -> Result<(), String> {
         "build/sim-build.log",
     )?;
     let app = format!("{derived}/Build/Products/Debug-watchsimulator/{WATCH_SCHEME}.app");
-    run(Command::new("xcrun").args(["simctl", "install", WATCH_SIM_UDID, &app]))?;
+    run(Command::new("xcrun").args(["simctl", "install", &udid, &app]))?;
 
     let mut launch = Command::new("xcrun");
-    launch.args(["simctl", "launch", WATCH_SIM_UDID, WATCH_BUNDLE_ID]);
+    launch.args(["simctl", "launch", &udid, WATCH_BUNDLE_ID]);
     if let Some(name) = &o.replay {
         launch.args(["-replay", name]);
     }
@@ -69,15 +71,15 @@ pub(crate) fn build_and_launch(o: &SimOpts) -> Result<(), String> {
         launch.args(["-script", s]);
     }
     run(&mut launch)?;
-    Ok(())
+    Ok(udid)
 }
 
 pub(crate) fn sim(args: &[String]) -> Result<(), String> {
-    build_and_launch(&parse_sim_args(args, false))?;
+    let udid = build_and_launch(&parse_sim_args(args, false))?;
 
     thread::sleep(Duration::from_secs(3)); // let the first frame render before capturing
     let shot = "build/sim.png";
-    run(Command::new("xcrun").args(["simctl", "io", WATCH_SIM_UDID, "screenshot", shot]))?;
+    run(Command::new("xcrun").args(["simctl", "io", &udid, "screenshot", shot]))?;
     println!(
         "screenshot: {}",
         Path::new(shot)
@@ -94,14 +96,14 @@ pub(crate) fn record(args: &[String]) -> Result<(), String> {
     o.replay.get_or_insert_with(|| RECORD_REPLAY.to_string());
     o.speed.get_or_insert_with(|| "5".to_string());
     let secs = o.secs.unwrap_or(20);
-    build_and_launch(&o)?;
+    let udid = build_and_launch(&o)?;
     let _ = fs::remove_file(RECORD_FILE); // simctl refuses to overwrite ("File exists"), leaving the old video
 
     let mut rec = Command::new("xcrun");
     rec.args([
         "simctl",
         "io",
-        WATCH_SIM_UDID,
+        &udid,
         "recordVideo",
         "--codec",
         "h264",

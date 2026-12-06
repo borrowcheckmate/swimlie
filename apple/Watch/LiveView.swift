@@ -352,46 +352,42 @@ struct Filled<Content: View>: View {
     let color: Color
     var dimmed = false
     @ViewBuilder let content: Content
-    @SwiftUI.State private var shift = 0.0 // one loop of the waves; shared, so the three layers stay in step
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { g in
-            let water = { (c: Color) in Water(level: min(1, max(0, frac)), insets: g.safeAreaInsets, shift: shift, color: c, flat: dimmed) }
+            let water = { (c: Color) in Water(level: min(1, max(0, frac)), insets: g.safeAreaInsets, moving: !dimmed && !reduceMotion, color: c, flat: dimmed) }
             ZStack {
                 water(color)
                 content.mask { Rectangle().overlay(water(.black).blendMode(.destinationOut)).compositingGroup() } // above the water only: no white edges
                 content.colorMultiply(.black).mask(water(.black)).accessibilityHidden(true)
             }
         }
-        .onAppear { animateWater(unlessDimmed: dimmed) }
-        .onChange(of: dimmed) { _, dimmed in
-            if dimmed { shift = 0 } else { animateWater(unlessDimmed: false) }
-        }
         .transaction { if dimmed { $0.animation = nil; $0.disablesAnimations = true } }
-    }
-
-    private func animateWater(unlessDimmed: Bool) {
-        if !reduceMotion && !unlessDimmed { withAnimation(.linear(duration: 2.5).repeatForever(autoreverses: false)) { shift = 1 } }
     }
 }
 
-/// The water with its waves slid sideways by `shift` wavelengths: an animated offset, so the render server moves it and the view is not redrawn.
+/// The water with its waves slid sideways by the clock, one wavelength per `period` seconds.
+/// Read from the clock rather than a repeating animation: Always On pauses and resumes animations at every stroke, which pushed the waves off screen. The three layers stay in step because they read the same clock.
 private struct Water: View {
     let level: Double
     let insets: EdgeInsets
-    let shift: Double
+    let moving: Bool
     let color: Color
     let flat: Bool
+    private let period = 2.5
 
     var body: some View {
-        GeometryReader { g in
-            let wavelength = (g.size.width + insets.leading + insets.trailing) / 1.5
-            Wave(level: level, insets: insets, wavelength: wavelength, flat: flat).fill(color)
-                .offset(x: shift * wavelength)
-                .clipShape(ScreenRect(insets: insets)) // the extra wavelength must not show over a neighbouring page while paging
-                .animation(flat ? nil : .linear(duration: 1), value: level) // only the water moves: text in the same frame, no ghost copy
-                .animation(flat ? nil : .easeInOut(duration: 0.6), value: color)
+        TimelineView(.animation(paused: !moving)) { ctx in
+            GeometryReader { g in
+                let wavelength = (g.size.width + insets.leading + insets.trailing) / 1.5
+                let shift = moving ? ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period : 0
+                Wave(level: level, insets: insets, wavelength: wavelength, flat: flat).fill(color)
+                    .animation(flat ? nil : .linear(duration: 1), value: level) // only the water moves: text in the same frame, no ghost copy
+                    .animation(flat ? nil : .easeInOut(duration: 0.6), value: color)
+                    .offset(x: shift * wavelength)
+                    .clipShape(ScreenRect(insets: insets)) // the extra wavelength must not show over a neighbouring page while paging
+            }
         }
     }
 }

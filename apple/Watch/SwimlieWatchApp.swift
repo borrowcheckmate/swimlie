@@ -81,12 +81,23 @@ struct SwimlieWatchApp: App {
             #if DEBUG
             if UserDefaults.standard.string(forKey: "demo") == "recorder" { NavigationStack { RecorderView(recorder: recorder) } } // screenshot of the idle recorder
             else if UserDefaults.standard.bool(forKey: "bigtext") { root.dynamicTypeSize(.accessibility2) } // -bigtext YES: simctl cannot set the text size on watchOS
-            else if UserDefaults.standard.bool(forKey: "dimmed") { root.environment(\.isLuminanceReduced, true) } else { root } // screenshots of the Always On look
+            else if UserDefaults.standard.bool(forKey: "dimmed") { root.environment(\.isLuminanceReduced, true) } // screenshots of the Always On look
+            else if let replay = session as? ReplaySwimSession { ReplayWrist(replay: replay) { root } }
+            else { root }
             #else
             root
             #endif
         }
     }
+
+    #if DEBUG
+    /// The replay's scripted wrist as Always On: the simulator cannot lower the wrist.
+    private struct ReplayWrist<Content: View>: View {
+        let replay: ReplaySwimSession
+        @ViewBuilder let content: Content
+        var body: some View { content.environment(\.isLuminanceReduced, replay.wristDown) }
+    }
+    #endif
 
     private var root: some View {
         RootView(store: store, session: session, recorderView: AnyView(RecorderView(recorder: recorder)))
