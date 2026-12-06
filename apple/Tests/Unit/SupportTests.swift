@@ -64,3 +64,22 @@ final class FormatTests: XCTestCase {
         XCTAssertEqual(metres(900), "900 m")
     }
 }
+
+final class MarqueeTests: XCTestCase {
+    /// 60 pt too wide at 30 pt/s with 1.5 s pauses: still 0–1.5 s, slides 1.5–3.5 s, rests at the end 3.5–5 s, then over.
+    func testShiftFollowsTheClock() {
+        let shift = { (t: Double) in marqueeShift(overflow: 60, at: t) }
+        XCTAssertEqual(shift(0), 0)
+        XCTAssertEqual(shift(1.4), 0)
+        XCTAssertEqual(shift(2.5), 30, accuracy: 1e-9)
+        XCTAssertEqual(shift(3.5), 60, accuracy: 1e-9)
+        XCTAssertEqual(shift(4.9), 60, accuracy: 1e-9)
+        XCTAssertEqual(shift(5.1), 0) // started over
+        XCTAssertEqual(shift(7.5), 30, accuracy: 1e-9)
+    }
+
+    func testTextThatFitsStaysStill() {
+        XCTAssertEqual(marqueeShift(overflow: 0, at: 2.5), 0)
+        XCTAssertEqual(marqueeShift(overflow: -20, at: 2.5), 0)
+    }
+}
